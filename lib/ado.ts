@@ -141,6 +141,10 @@ export class AdoClient {
     return { assigned, parents };
   }
 
+  async workItems(ids: number[]): Promise<WorkItem[]> {
+    return this.fetchItems(ids);
+  }
+
   private async fetchItems(ids: number[]): Promise<WorkItem[]> {
     const out: WorkItem[] = [];
     for (let i = 0; i < ids.length; i += BATCH) {

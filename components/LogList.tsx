@@ -37,7 +37,10 @@ export function LogList({ logs, onDeleted, onError, title = "Logged on the serve
         {logs.map((l) => (
           <li key={l.id} className="flex items-center gap-3 px-4 py-2">
             <div className="min-w-0 flex-1">
-              <Title>{l.workItem}</Title>
+              <Title>
+                {l.parent && <><span className="text-muted">{l.parent.title}</span> - </>}
+                {l.workItem}
+              </Title>
               <div className="text-xs text-muted">#{l.workItemId} · {l.type}{l.comment ? ` · ${l.comment}` : ""}</div>
             </div>
             <span className="font-mono text-sm">{formatMinutes(l.minutes)}</span>

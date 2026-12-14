@@ -32,3 +32,7 @@ export const selectableLogTypes = (all: LogType[]): string[] => usableLogTypes(a
 export function suggestedLogTypes(taskType: string | null | undefined, mapping: Mapping): string[] {
   return taskType ? (mapping[taskType] ?? []).filter((n) => LOG_TYPES_IN_USE.includes(n)) : [];
 }
+
+// What a new timer starts with: the first starred log type for its task type, else the default.
+export const initialLogType = (taskType: string | null | undefined, mapping: Mapping): string =>
+  suggestedLogTypes(taskType, mapping)[0] ?? DEFAULT_LOG_TYPE;

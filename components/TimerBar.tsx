@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { DEFAULT_LOG_TYPE } from "@/lib/allowed";
 import { api } from "@/lib/client";
-import { clockTime, startFromClock } from "@/lib/day";
+import { clockTimeAt, startFromClockAt } from "@/lib/day";
 import type { LogType, Mapping, RunningTimer } from "@/lib/types";
 import { LogTypeOptions } from "./LogTypeOptions";
 import { Title } from "./Title";
@@ -28,6 +28,10 @@ function clock(startedAt: string, now: number): string {
 export function TimerBar({ timer, logTypes, mapping, onStopped, onDiscard, onChanged, onError }: Props) {
   const [now, setNow] = useState(() => Date.now());
   const [busy, setBusy] = useState(false);
+  // How far the server's clock is ahead of this browser's. Captured once per server snapshot: Dashboard
+  // remounts this bar (key={timer.serverNow}) whenever a new snapshot arrives, so the initializer re-runs.
+  const [skew] = useState(() => (timer.serverNow ?? Date.now()) - Date.now());
+  const offsetMin = timer.serverOffsetMin ?? -new Date().getTimezoneOffset();
 
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
@@ -55,7 +59,7 @@ export function TimerBar({ timer, logTypes, mapping, onStopped, onDiscard, onCha
   }
 
   async function changeStart(hhmm: string) {
-    const start = startFromClock(hhmm);
+    const start = startFromClockAt(hhmm, Date.now() + skew, offsetMin);
     if (!start) return onError("Enter the start time as HH:MM");
     try {
       onChanged((await api<{ timer: RunningTimer }>("/api/timer/start-time", { method: "POST", body: { startedAt: start.toISOString() } })).timer);
@@ -66,13 +70,13 @@ export function TimerBar({ timer, logTypes, mapping, onStopped, onDiscard, onCha
 
   return (
     <div className="sticky top-0 z-10 flex items-center gap-4 border-b border-border bg-panel px-6 py-3">
-      <span className="font-mono text-2xl tabular-nums text-success">{clock(timer.startedAt, now)}</span>
+      <span className="font-mono text-2xl tabular-nums text-success">{clock(timer.startedAt, now + skew)}</span>
       <div className="min-w-0 flex-1">
         <Title>{timer.title}</Title>
         <div className="text-xs text-muted">#{timer.workItemId} · {timer.taskType ?? "no task type"} · {timer.project}</div>
       </div>
       {/* key remounts the field whenever the saved start changes, so it always shows the real value */}
-      <StartTime key={timer.startedAt} startedAt={timer.startedAt} onCommit={changeStart} />
+      <StartTime key={timer.startedAt} startedAt={timer.startedAt} offsetMin={offsetMin} onCommit={changeStart} />
       <label className="flex items-center gap-2 text-sm">
         <span className="text-muted">Log type</span>
         <select
@@ -90,8 +94,8 @@ export function TimerBar({ timer, logTypes, mapping, onStopped, onDiscard, onCha
 }
 
 // Editable start time (HH:MM). Saved when the field loses focus or Enter is pressed.
-function StartTime({ startedAt, onCommit }: { startedAt: string; onCommit: (hhmm: string) => void }) {
-  const saved = clockTime(new Date(startedAt));
+function StartTime({ startedAt, offsetMin, onCommit }: { startedAt: string; offsetMin: number; onCommit: (hhmm: string) => void }) {
+  const saved = clockTimeAt(new Date(startedAt).getTime(), offsetMin);
   const [value, setValue] = useState(saved);
 
   const commit = () => {

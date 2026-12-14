@@ -132,7 +132,7 @@ export function Dashboard({ userName }: { userName: string }) {
         <button onClick={() => setShowMapping(true)} className="text-muted hover:text-foreground">Log type mapping</button>
       </AppHeader>
 
-      {timer && <TimerBar timer={timer} logTypes={logTypes} mapping={mapping} onStopped={afterStop} onDiscard={() => setTimer(null)} onChanged={setTimer} onError={setError} />}
+      {timer && <TimerBar key={timer.serverNow ?? 0} timer={timer} logTypes={logTypes} mapping={mapping} onStopped={afterStop} onDiscard={() => setTimer(null)} onChanged={setTimer} onError={setError} />}
       {error && (
         <div className="flex items-center justify-between border-b border-border bg-panel px-6 py-2 text-sm text-danger">
           <span>{error}</span>

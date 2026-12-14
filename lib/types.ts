@@ -57,6 +57,8 @@ export interface TimeLog {
   workItemId: string;
   workItem: string;
   teamProject?: string;
+  // The task's parent work item (usually the change request), added by /api/logs.
+  parent?: { id: number; title: string; type: string };
 }
 
 export interface RunningTimer {
@@ -67,6 +69,9 @@ export interface RunningTimer {
   parentTitle: string | null;
   logType: string | null;
   startedAt: string;
+  // Filled in by the server on every response, so the browser can show server time instead of its own.
+  serverNow?: number;
+  serverOffsetMin?: number;
 }
 
 export type Mapping = Record<string, string[]>;

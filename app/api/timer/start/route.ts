@@ -1,5 +1,6 @@
-import { DEFAULT_LOG_TYPE } from "@/lib/allowed";
+import { initialLogType } from "@/lib/allowed";
 import { authed, fail, json } from "@/lib/http";
+import { getMapping } from "@/lib/mapping";
 import { getTimer, saveTimer } from "@/lib/timer";
 
 export const POST = authed(async (req, { user, ado }) => {
@@ -18,9 +19,10 @@ export const POST = authed(async (req, { user, ado }) => {
     project: item.project,
     taskType: item.taskType ?? null,
     parentTitle: parent?.title ?? null,
-    logType: DEFAULT_LOG_TYPE,
+    logType: initialLogType(item.taskType, getMapping()),
     startedAt: new Date().toISOString(),
   };
   saveTimer(user.id, timer);
-  return json({ timer });
+  // Re-read so the response also carries the server clock fields the UI uses to align its timer.
+  return json({ timer: getTimer(user.id) });
 });

@@ -23,6 +23,9 @@ export function getTimer(userId: string): RunningTimer | null {
         parentTitle: r.parent_title,
         logType: r.log_type,
         startedAt: r.started_at,
+        serverNow: Date.now(),
+        // Minutes the server's timezone is ahead of UTC (Iran: 210).
+        serverOffsetMin: -new Date().getTimezoneOffset(),
       }
     : null;
 }

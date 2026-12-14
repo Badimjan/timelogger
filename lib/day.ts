@@ -19,6 +19,23 @@ export function daysBetween(from: string, to: string): number {
 
 export const clockTime = (date: Date): string => `${p(date.getHours())}:${p(date.getMinutes())}`;
 
+// Wall-clock HH:MM of an instant in a timezone `offsetMin` minutes ahead of UTC (the server's, not the browser's).
+export const clockTimeAt = (ms: number, offsetMin: number): string => {
+  const d = new Date(ms + offsetMin * 60_000);
+  return `${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
+};
+
+// Like startFromClock, but HH:MM is read as wall time in the timezone `offsetMin` ahead of UTC; `nowMs` is the server's now.
+export function startFromClockAt(hhmm: string, nowMs: number, offsetMin: number): Date | null {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm);
+  if (!m || Number(m[1]) > 23 || Number(m[2]) > 59) return null;
+  const shifted = new Date(nowMs + offsetMin * 60_000);
+  shifted.setUTCHours(Number(m[1]), Number(m[2]), 0, 0);
+  let ms = shifted.getTime() - offsetMin * 60_000;
+  if (ms > nowMs) ms -= 86_400_000;
+  return new Date(ms);
+}
+
 // The moment a timer should be considered started when the user types a clock time (HH:MM).
 // It is that time today; if that is still ahead of now, they must mean the same time yesterday.
 export function startFromClock(hhmm: string, now: Date = new Date()): Date | null {
